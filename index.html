@@ -228,7 +228,8 @@ function parse(t){const R=csv(t);let st=[];
  if(st.length<PL.length)st=PL.map((_,j)=>3+9*j);
  const P=PL.map((x,j)=>({k:x[0],n:x[1],u:x[2],i:st[j]})),by={};
  let bad=0,badEx="";R.forEach((r,ri)=>{if(!(r[2]||"").trim()||/^territory$/i.test(r[2].trim()))return;const d=dparse(r[0]);if(!d){if(ri>1){bad++;badEx=badEx||(r[0]||"(blank)")}return}const id=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
-  (by[id]=by[id]||{d,T:[]}).T.push({reg:nm(r[1]),t:nm(r[2]),p:P.map(p=>({mt:n(r[p.i]),tt:n(r[p.i+1]),pri:n(r[p.i+2]),del:n(r[p.i+4]),sec:n(r[p.i+6])}))})});
+  (by[id]=by[id]||{d,T:[],m:{}}).m[nm(r[1])+"|"+nm(r[2])]={reg:nm(r[1]),t:nm(r[2]),p:P.map(p=>({mt:n(r[p.i]),tt:n(r[p.i+1]),pri:n(r[p.i+2]),del:n(r[p.i+4]),sec:n(r[p.i+6])}))}});
+ Object.values(by).forEach(o=>{o.T=Object.values(o.m)});
  return{bad,badEx,P,by,dates:Object.keys(by).map(Number).sort((x,y)=>y-x)}}
 const sum=(a,i)=>{const o={mt:0,tt:0,pri:0,del:0,sec:0};a.forEach(x=>{for(const k in o)o[k]+=x.p[i][k]});return o};
 const st=(v,tt)=>{const r=Math.round(tt?v/tt*100:0)/100;return r>=.81?"var(--g)":r>=.5?"var(--o)":"var(--r)"};
@@ -264,7 +265,7 @@ function render(){const P=D.P,T=D.by[dt].T,p=P[sel],c=COL[p.k],i=sel,tot=sum(T,i
   const wd_=wdays(D.by[dt].d),ex=wd_.done/wd_.total*100;
  const exp_=`<div class="card" style="padding:8px 16px;margin-top:14px"><div class="row" style="--k:var(--mu);margin:4px 0"><span>Timepass · ${wd_.done}/${wd_.total} days</span><div class="bar"><i data-w="${Math.min(ex,100)}"></i></div><b>${ex.toFixed(0)}%</b></div></div>`;
  app.className=ent?"enter":"";ent=0;app.innerHTML=`${tick}
- <div class="grid prods">${P.map((q,j)=>{const s=sum(T,j),pp=pc(s.sec,s.mt);return`<div class="card pc ${j==sel?"on":""}" style="--c:${COL[q.k]};animation-delay:${j*.07}s" onclick="sel=${j};ent=1;render()"><h3>${FRESH[q.k]}</h3><div class="pr">${ring(pp,COL[q.k])}<small>Secondary<br><em data-cu="${sc(s.sec)}">0</em> ${ul(q.u)}<br>Target <em>${fm(sc(s.mt))}</em></small></div></div>`}).join("")}</div>
+ <div class="grid prods">${P.map((q,j)=>{const s=sum(T,j),pp=pc(s[met],s.mt);return`<div class="card pc ${j==sel?"on":""}" style="--c:${COL[q.k]};animation-delay:${j*.07}s" onclick="sel=${j};ent=1;render()"><h3>${FRESH[q.k]}</h3><div class="pr">${ring(pp,COL[q.k])}<small>${M[met]}<br><em data-cu="${sc(s[met])}">0</em> ${ul(q.u)}<br>Target <em>${fm(sc(s.mt))}</em></small></div></div>`}).join("")}</div>
  ${exp_}
  <div class="sec-h" style="--c:${c}"><h2><i></i>${FRESH[p.k]} <small style="color:var(--mu);font-size:12px">· ${ul(p.u)}</small></h2>
  <div class="tg" style="--c:${c}">${Object.keys(M).map(k=>`<button class="${k==met?"on":""}" onclick="met='${k}';render()">${M[k]}</button>`).join("")}</div></div>
@@ -286,10 +287,9 @@ function anim(){
  (function tick(t){const k=Math.min((t-t0)/1100,1),z=1-Math.pow(1-k,3);
   for(const o of els)o.e.textContent=(o.s?(o.v*z).toFixed(0):fm(o.v*z))+o.s;
   if(k<1)requestAnimationFrame(tick)})(t0)}
-const SID="1QfUlH0QDdacAghAcnDpPSHSn1mbJv34tPjvV3arfWl0";
-const SRC=["https://docs.google.com/spreadsheets/d/"+SID+"/gviz/tq?tqx=out:csv&headers=0","https://docs.google.com/spreadsheets/d/"+SID+"/export?format=csv"];
+const SRC=["https://docs.google.com/spreadsheets/d/e/2PACX-1vQr5D_Z_qcNZMxWgeCtTNT4nA72pDBhxDgKpJbawolOtjGuGHuPsWAROOdcCrCfIcjFWQNf9rpr6Dnh/pub?gid=0&single=true&output=csv"];
 let raw="",lastOk=0;
-async function pull(first){for(const u of (first===1?[SRC[1],SRC[0]]:SRC)){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);let r;try{r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store",signal:ac.signal})}finally{clearTimeout(tm)}if(!r.ok)continue;const t=await r.text();if(t&&!/^\s*<(!doctype|html)/i.test(t))return t}catch(e){}}throw 0}
+async function pull(first){for(const u of SRC){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);let r;try{r=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store",signal:ac.signal})}finally{clearTimeout(tm)}if(!r.ok)continue;const t=await r.text();if(t&&!/^\s*<(!doctype|html)/i.test(t))return t}catch(e){}}throw 0}
 const fd=d=>d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});
 function fillDates(){$("dsel").innerHTML=D.dates.map((id,k)=>`<option value="${id}" ${id==dt?"selected":""}>${fd(D.by[id].d)}${k?"":" (latest)"}</option>`).join("")}
 function setD(v){dt=+v;ent=1;chips();render()}
@@ -304,16 +304,15 @@ try{
  let pf=0;try{pf=+localStorage.getItem("plu_src")||0}catch(e){}
  let t=await pull(pf),nd0=parse(t);
  if(nd0.bad){try{const t2=await pull(1-pf),n2=parse(t2);if(n2.bad<nd0.bad||n2.dates.length>nd0.dates.length){t=t2;nd0=n2;pf=1-pf;try{localStorage.setItem("plu_src",pf)}catch(e){}}}catch(e){}}
- if(first||force||t!==raw){const nd=nd0;if(!nd.dates.length)throw 0;D=nd;raw=t;try{localStorage.setItem("plu_csv",t)}catch(e){}if(!D.by[dt])dt=D.dates[0];if(sel>=D.P.length)sel=0;fillDates();chips();
+ if(first||force||t!==raw){const nd=nd0;if(!nd.dates.length)throw 0;D=nd;raw=t;try{localStorage.setItem("plu_csv2",t)}catch(e){}if(!D.by[dt])dt=D.dates[0];if(sel>=D.P.length)sel=0;fillDates();chips();
   if(first){const w=350-(Date.now()-t0);if(w>0)await new Promise(ok=>setTimeout(ok,w));hideLoader()}
   render()}
  d.classList.remove("err");lastOk=Date.now();
  $("upd").textContent="Updated "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+(nd0.bad?" · "+nd0.bad+" rows skipped (date: \""+nd0.badEx+"\")":"")}
 catch(e){d.classList.add("err");$("upd").textContent="Connection problem";if(!D){$("app").innerHTML='<div id="msg">Could not load the Google Sheet.<br>Check your internet and that the sheet is shared as <b>Anyone with the link – Viewer</b>, then try again.<br><br><button class="btn-t" onclick="refresh()">Try again</button></div>';hideLoader()}}
 finally{document.body.classList.remove("busy")}}
-setInterval(()=>{if(!document.hidden)load(false)},300000);
-document.addEventListener("visibilitychange",()=>{document.body.classList.toggle("hid",document.hidden);if(!document.hidden&&Date.now()-lastOk>300000)load(false)});
-function boot(){try{const c=localStorage.getItem("plu_csv");if(c){const nd=parse(c);if(nd.dates.length){D=nd;raw=c;dt=D.dates[0];fillDates();chips();hideLoader();render();$("upd").textContent="Cached · updating…"}}}catch(e){}chips();load(false)}
+document.addEventListener("visibilitychange",()=>{document.body.classList.toggle("hid",document.hidden)});
+function boot(){try{const c=localStorage.getItem("plu_csv2");if(c){const nd=parse(c);if(nd.dates.length){D=nd;raw=c;dt=D.dates[0];fillDates();chips();hideLoader();render();$("upd").textContent="Cached · updating…"}}}catch(e){}chips();load(false)}
 boot();
 
 </script></body></html>
